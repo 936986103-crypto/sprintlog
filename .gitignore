@@ -1,0 +1,16 @@
+# WorkBuddy 工作记忆与会话文件（非交付物）
+.workbuddy/
+*.miora
+
+# 本地调试浏览器配置
+_edgeprof/
+_edgeprof2/
+
+# npm 解包残留（原型只引用 vendor/chartjs/chart.umd.js 与 vendor/three/ 下的文件）
+sprintlog-prototype/vendor/chartjs/package/
+sprintlog-prototype/vendor/package/
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+*.swp

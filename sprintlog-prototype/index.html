@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SprintLog">
+<meta name="theme-color" content="#0d1421">
+<meta name="description" content="个人专业田径训练管理与 AI 分析系统">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<title>SprintLog · 田径训练管理</title>
+<script src="./vendor/chartjs/chart.umd.js"></script>
+<script src="./muscle_names.js"></script>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three/three.module.js",
+    "three/addons/": "./vendor/three/addons/"
+  }
+}
+</script>
+<style>
+:root{
+  --bg:#0d1421; --bg2:#111b2b; --card:#182437; --card2:#1d2b41;
+  --border:#26374f; --text:#e8eef7; --text2:#93a5bf; --text3:#647891;
+  --accent:#ff6b35; --accent2:#ff8f66; --accent-soft:rgba(255,107,53,.14);
+  --good:#2dd4a7; --warn:#fbbf24; --danger:#f87171; --info:#60a5fa;
+  --accent-surface:rgba(255,107,53,.14); --good-surface:rgba(45,212,167,.14);
+  --warn-surface:rgba(251,191,36,.14); --danger-surface:rgba(248,113,113,.14);
+  --radius:12px; --radius-lg:16px; --shadow:0 8px 28px rgba(0,0,0,.28);
+  --sat:env(safe-area-inset-top,0px); --sab:env(safe-area-inset-bottom,0px);
+}
+[data-theme="light"]{
+  --bg:#f1f5fa; --bg2:#ffffff; --card:#ffffff; --card2:#f5f8fc;
+  --border:#dbe4ef; --text:#14213a; --text2:#5b6b82; --text3:#8b9ab0;
+  --accent:#ea580c; --accent2:#f97316; --accent-soft:rgba(234,88,12,.10);
+  --good:#0d9488; --warn:#b45309; --danger:#dc2626; --info:#2563eb;
+  --accent-surface:rgba(234,88,12,.10); --good-surface:rgba(13,148,136,.10);
+  --warn-surface:rgba(180,83,9,.10); --danger-surface:rgba(220,38,38,.10);
+  --shadow:0 6px 22px rgba(20,33,58,.08);
+}
+:root,[data-theme="light"]{--bg-2:var(--bg2);--card-border:var(--border);--text-2:var(--text2)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);min-height:100vh;display:flex;justify-content:center}
+.app{width:100%;max-width:480px;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+.topbar{padding:calc(14px + env(safe-area-inset-top)) 18px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:0.5px solid var(--card-border)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand-mark{width:30px;height:30px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px;color:#fff;letter-spacing:-0.5px}
+.brand-name{font-size:17px;font-weight:700;letter-spacing:0.3px}
+.brand-sub{font-size:11px;color:var(--text-2);margin-top:1px}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:0.5px solid var(--border);background:var(--card);color:var(--text2);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:18px;flex-shrink:0}
+.icon-btn:active{transform:scale(.94)}
+main{flex:1;overflow-y:auto;padding:18px 18px calc(90px + env(safe-area-inset-bottom));-webkit-overflow-scrolling:touch}
+.bottomnav{position:absolute;bottom:0;left:0;right:0;height:calc(64px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--bg-2);border-top:0.5px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);z-index:20}
+.nav-item{border:none;background:none;color:var(--text3);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;cursor:pointer;padding:6px 0;font-size:10px}
+.nav-item .ico{width:22px;height:22px}
+.nav-item.active{color:var(--accent)}
+.nav-item.active .ico{stroke:var(--accent)}
+.page{display:none;animation:fade .22s ease}
+.page.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.greeting{font-size:13px;color:var(--text2);margin-bottom:2px}
+.hero-title{font-size:22px;font-weight:700;letter-spacing:-.5px;margin-bottom:18px}
+.hero-title span{color:var(--accent)}
+.card{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.card-t{font-size:12px;color:var(--text2);font-weight:600;letter-spacing:.3px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.card-t .more{color:var(--accent);font-size:12px;font-weight:500}
+.train-hero{background:linear-gradient(135deg,var(--card2),var(--card));border:0.5px solid var(--border);border-radius:var(--border-radius-lg);padding:18px;margin-bottom:16px;position:relative;overflow:hidden}
+.train-hero:after{content:"";position:absolute;right:-30px;top:-30px;width:120px;height:120px;border-radius:50%;border:1px solid var(--border);opacity:.5}
+.tag{display:inline-flex;align-items:center;gap:4px;font-size:11px;padding:3px 8px;border-radius:20px;background:var(--accent-surface);color:var(--accent);font-weight:600}
+.tag.good{background:var(--good-surface);color:var(--good)}
+.tag.warn{background:var(--warn-surface);color:var(--warn)}
+.tag.danger{background:var(--danger-surface);color:var(--danger)}
+.train-h{font-size:18px;font-weight:700;margin:12px 0 6px}
+.train-sub{font-size:13px;color:var(--text2);line-height:1.6}
+.train-meta{display:flex;gap:16px;margin-top:14px;font-size:12px;color:var(--text2)}
+.train-meta b{display:block;color:var(--text);font-size:15px;font-weight:600;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}
+.metric{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px}
+.metric .l{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px}
+.metric .v{font-size:24px;font-weight:700;margin-top:6px;letter-spacing:-.5px}
+.metric .v small{font-size:12px;font-weight:500;color:var(--text2)}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.chart-wrap{position:relative;height:170px}
+.section-title{font-size:14px;font-weight:600;margin:20px 0 10px;display:flex;align-items:center;gap:8px}
+.section-title .bar{width:3px;height:14px;background:var(--accent);border-radius:2px}
+.ai-summary{background:var(--card2);border:0.5px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:14px;margin-bottom:12px}
+.ai-line{font-size:13px;line-height:1.65;margin-bottom:10px}
+.ai-line:last-child{margin-bottom:0}
+.ai-label{display:inline-block;font-size:10px;font-weight:700;padding:2px 7px;border-radius:5px;margin-right:6px;vertical-align:1px}
+.ai-label.fact{background:var(--good-surface);color:var(--good)}
+.ai-label.inf{background:var(--warn-surface);color:var(--warn)}
+.ai-label.unk{background:var(--card);color:var(--text2);border:0.5px solid var(--border)}
+.quick{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:6px}
+.quick button{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px 4px;color:var(--text);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px}
+.quick button:active{transform:scale(.96)}
+.quick .qi{width:24px;height:24px;color:var(--accent)}
+.seg{display:flex;background:var(--card2);border-radius:10px;padding:4px;margin-bottom:16px;gap:4px}
+.seg button{flex:1;border:none;background:none;color:var(--text2);font-size:13px;padding:9px 0;border-radius:8px;cursor:pointer;font-weight:500}
+.seg button.on{background:var(--card);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.12);font-weight:600}
+.list-item{background:var(--card);border:0.5px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px}
+.li-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.li-title{font-size:14px;font-weight:600}
+.li-time{font-size:11px;color:var(--text3);white-space:nowrap}
+.li-desc{font-size:12px;color:var(--text2);margin-top:6px;line-height:1.55}
+.li-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:11px;padding:3px 8px;border-radius:6px;background:var(--card2);color:var(--text2);border:0.5px solid var(--border)}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;color:var(--text2);margin-bottom:7px;font-weight:500}
+.field input,.field select,.field textarea{width:100%;background:var(--card2);border:0.5px solid var(--border);border-radius:9px;padding:11px 12px;color:var(--text);font-size:14px;font-family:inherit;box-sizing:border-box}
+.field textarea{min-height:72px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--accent)}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.btn{width:100%;background:var(--accent);color:#fff;border:none;border-radius:10px;padding:13px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn:active{opacity:.85}
+.btn.ghost{background:var(--card2);color:var(--text);border:0.5px solid var(--border)}
+.slider-row{margin-bottom:16px}
+.slider-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
+.slider-head .val{color:var(--accent);font-weight:700;font-size:15px}
+input[type=range]{width:100%;-webkit-appearance:none;background:var(--card2);height:6px;border-radius:4px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--accent);cursor:pointer;border:3px solid var(--card)}
+.view-switch{display:flex;gap:8px;margin-bottom:10px}
+.view-switch button{flex:1;background:var(--card2);border:0.5px solid var(--border);border-radius:8px;padding:8px;color:var(--text2);font-size:12px;cursor:pointer}
+.view-switch button.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
+.bodymap3d{position:relative;width:100%;max-width:360px;height:420px;margin:2px auto 10px;border-radius:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 40%,#1b2940 0%,#0d1421 72%);touch-action:none}
+.bodymap3d canvas{display:block;width:100%;height:100%;touch-action:none}
+.map3d-loading{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--text2);font-size:12px;z-index:6;background:rgba(13,20,33,.7)}
+.map3d-loading .spin{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin3d .8s linear infinite}
+@keyframes spin3d{to{transform:rotate(360deg)}}
+.map3d-tools{position:absolute;right:7px;top:7px;z-index:5;display:flex;flex-direction:column;gap:5px}
+.map3d-tools button{width:34px;height:32px;border-radius:9px;border:0.5px solid rgba(255,255,255,.28);background:rgba(10,16,27,.8);color:#fff;font-size:11px;line-height:1;cursor:pointer;backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:0}
+.map3d-tools button:active{background:var(--accent);border-color:var(--accent)}
+.map3d-tools button.on{background:var(--accent);border-color:var(--accent)}
+.map3d-views{position:absolute;left:7px;top:7px;z-index:5;display:flex;gap:4px}
+.map3d-views button{border-radius:8px;border:0.5px solid rgba(255,255,255,.28);background:rgba(10,16,27,.8);color:#fff;font-size:11px;padding:5px 8px;cursor:pointer;backdrop-filter:blur(5px)}
+.map3d-views button.on{background:var(--accent);border-color:var(--accent)}
+.map3d-hud{position:absolute;left:7px;bottom:7px;z-index:5;font-size:10px;color:rgba(255,255,255,.72);background:rgba(10,16,27,.62);padding:4px 8px;border-radius:6px;pointer-events:none;backdrop-filter:blur(4px);max-width:80%}
+.map-hint{text-align:center;font-size:11px;color:var(--accent2);margin:0 0 10px;letter-spacing:.3px;line-height:1.5}
+.muscle-info{display:none;margin-top:8px;border-radius:12px;overflow:hidden;border:0.5px solid var(--border);background:var(--card2)}
+.muscle-info.show{display:block;animation:miIn .18s ease-out}
+@keyframes miIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.mi-top{display:flex;align-items:center;gap:8px;padding:10px 12px 8px}
+.mi-multi{flex:none;font-size:11px;padding:5px 9px;border-radius:16px;border:0.5px solid var(--border);color:var(--text2);background:var(--card);cursor:pointer}
+.mi-multi.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.mi-name{flex:1;text-align:center;min-width:0}
+.mi-name .cn{font-size:15px;font-weight:700;color:var(--text)}
+.mi-name .la{font-size:11px;color:var(--text2);font-style:italic;margin-top:1px}
+.mi-acts{display:flex;border-top:0.5px solid var(--border)}
+.mi-acts button{flex:1;background:none;border:0;border-right:0.5px solid var(--border);color:var(--text2);font-size:11px;padding:10px 2px;cursor:pointer;transition:color .15s,background .15s}
+.mi-acts button:last-child{border-right:0}
+.mi-acts button:active,.mi-acts button.on{color:var(--accent);background:var(--accent-soft)}
+/* 显示控制作用到热区 */
+.map-stage .hot.dim{fill:rgba(140,150,165,.04);stroke:rgba(140,150,165,.18)}
+.map-stage .hot.ghost{fill:transparent;stroke:rgba(120,230,205,.22)}
+.map-stage .hot.only{fill:rgba(80,220,190,.03);stroke:rgba(120,230,205,.22)}
+.sel-parts{display:flex;flex-wrap:wrap;gap:6px;min-height:22px;margin-bottom:10px}
+.sel-chip{font-size:11px;padding:4px 8px;border-radius:6px;background:var(--accent-surface);color:var(--accent);border:0.5px solid var(--accent);cursor:pointer}
+.sel-empty{font-size:11px;color:var(--text3)}
+.manual-box{display:flex;gap:8px;margin-bottom:10px}
+.manual-box input{flex:1;min-width:0;background:var(--card2);border:0.5px solid var(--border);border-radius:9px;padding:9px 11px;color:var(--text);font-size:13px;font-family:inherit}
+.manual-box button{background:var(--accent);color:#fff;border:none;border-radius:9px;padding:0 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap;font-family:inherit}
+.del-x{color:var(--danger);font-size:16px;cursor:pointer;background:none;border:none;padding:0 2px;font-family:inherit}
+.meal{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:0.5px solid var(--border)}
+.meal:last-child{border-bottom:none}
+.meal-ic{width:36px;height:36px;border-radius:10px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.meal-b{flex:1;min-width:0}
+.meal-n{font-size:13px;font-weight:600}
+.meal-d{font-size:11px;color:var(--text3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report-tabs{display:flex;gap:8px;margin-bottom:14px}
+.report-tabs button{flex:1;background:var(--card);border:0.5px solid var(--border);border-radius:9px;padding:10px 4px;color:var(--text2);font-size:12px;cursor:pointer}
+.report-tabs button.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.status-line{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2);margin-bottom:14px}
+.pulse{width:8px;height:8px;border-radius:50%;background:var(--good);box-shadow:0 0 0 4px var(--good-surface)}
+.ref-link{font-size:11px;color:var(--info);cursor:pointer;text-decoration:underline;margin-left:4px}
+.trend-tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+.trend-tabs button{white-space:nowrap;background:var(--card);border:0.5px solid var(--border);border-radius:20px;padding:7px 13px;color:var(--text2);font-size:12px;cursor:pointer}
+.trend-tabs button.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+.toast{position:absolute;bottom:calc(80px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%) translateY(10px);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:22px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.mask{position:absolute;inset:0;background:rgba(0,0,0,.55);z-index:60;display:none;align-items:flex-end}
+.mask.show{display:flex}
+.sheet{width:100%;background:var(--card);border-radius:18px 18px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));max-height:80%;overflow-y:auto;animation:up .25s ease}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet-h{font-size:16px;font-weight:700;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center}
+.sheet-x{font-size:20px;color:var(--text2);cursor:pointer;border:none;background:none}
+.empty{text-align:center;color:var(--text3);font-size:13px;padding:30px 10px}
+.form-actions{display:flex;gap:10px;margin-top:6px}
+.form-actions .btn{margin:0}
+.plan-ops{display:flex;gap:8px;margin-top:10px}
+.plan-ops button{cursor:pointer}
+.plan-ops button.del{color:var(--danger)}
+.foot-note{font-size:11px;color:var(--text3);text-align:center;margin-top:20px;line-height:1.7}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div><div class="brand-name">SprintLog</div><div class="brand-sub" id="dateSub">周五 · 12月18日</div></div>
+    </div>
+    <button class="icon-btn" id="themeBtn" title="切换主题">◐</button>
+  </header>
+
+  <main>
+
+    <!-- 首页 -->
+    <section class="page active" id="p-home">
+      <div class="greeting">晚上好，运动员</div>
+      <div class="hero-title">今日<span>训练档案</span></div>
+
+      <div class="train-hero">
+        <span class="tag">下午 · 专项跑</span>
+        <div class="train-h">300m × 5 组</div>
+        <div class="train-sub">目标配速 43–45 秒 · 组间休息 6 分钟<br>教练备注：注意后程跑姿，勿强行加速</div>
+        <div class="train-meta">
+          <div>计划距离<b>1500 m</b></div>
+          <div>预计时长<b>75 min</b></div>
+          <div>完成状态<b style="color:var(--good)">已完成</b></div>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="metric"><div class="l"><span class="dot" style="background:var(--info)"></span>昨晚睡眠</div><div class="v">7.2<small> h</small></div></div>
+        <div class="metric"><div class="l"><span class="dot" style="background:var(--warn)"></span>整体疲劳</div><div class="v">6<small> /10</small></div></div>
+        <div class="metric"><div class="l"><span class="dot" style="background:var(--accent)"></span>7 日负荷</div><div class="v">428<small> sRPE</small></div></div>
+        <div class="metric"><div class="l"><span class="dot" style="background:var(--good)"></span>今日饮食</div><div class="v">3<small> /4 餐</small></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">最近 7 天训练负荷 <span class="more">sRPE</span></div>
+        <div class="chart-wrap"><canvas id="loadChart"></canvas></div>
+      </div>
+
+      <div class="section-title"><span class="bar"></span>AI 分析摘要</div>
+      <div class="ai-summary">
+        <div class="ai-line"><span class="ai-label fact">事实</span>近 7 天累计负荷 428 sRPE，较前 7 天上升 12%<span class="ref-link" onclick="showRef('load')">查看来源</span></div>
+        <div class="ai-line"><span class="ai-label inf">推测</span>疲劳上升可能与本周 3 次高强度跑有关，建议观察明日晨起状态</div>
+        <div class="ai-line"><span class="ai-label unk">未知</span>缺少晨脉与 HRV 数据，暂无法评估自主神经恢复情况</div>
+      </div>
+
+      <div class="section-title"><span class="bar"></span>快速记录</div>
+      <div class="quick">
+        <button onclick="go('train');switchSeg('actual')"><svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>训练</button>
+        <button onclick="go('body')"><svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 000-7.8z"/></svg>身体</button>
+        <button onclick="go('nutri')"><svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 002-2V2M7 2v20M21 15V2v0a5 5 0 00-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/></svg>饮食</button>
+        <button onclick="go('ai')"><svg class="qi" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 00-7 7c0 3 2 5 3 7h8c1-2 3-4 3-7a7 7 0 00-7-7zM9 21h6"/></svg>分析</button>
+      </div>
+      <div class="foot-note">原型演示 · 数据为模拟示例 · 所有记录保存在本机</div>
+    </section>
+
+    <!-- 训练 -->
+    <section class="page" id="p-train">
+      <div class="hero-title" style="font-size:20px">训练管理</div>
+      <div class="seg" id="trainSeg">
+        <button class="on" onclick="switchSeg('plan')">训练计划</button>
+        <button onclick="switchSeg('actual')">实际记录</button>
+        <button onclick="switchSeg('perf')">专项成绩</button>
+      </div>
+
+      <div id="seg-plan">
+        <div id="planList"></div>
+        <button class="btn ghost" onclick="openPlanForm()">+ 新建训练计划</button>
+      </div>
+
+      <div id="seg-actual" style="display:none">
+        <div class="list-item">
+          <div class="li-top"><div class="li-title">下午 · 300m × 5</div><span class="tag good">已关联计划</span></div>
+          <div class="li-desc">实测：43.8 / 44.2 / 44.9 / 45.6 / 46.1 秒<br>总时长 74 min · RPE 7 · 后程略掉速</div>
+          <div class="li-tags"><span class="chip">实际距离 1500m</span><span class="chip">sRPE 518</span></div>
+        </div>
+        <div class="list-item">
+          <div class="li-top"><div class="li-title">上午 · 力量</div><span class="tag">计划外加练</span></div>
+          <div class="li-desc">深蹲 4×6 @ 80kg · 核心 3 组 · 45 min · RPE 6</div>
+          <div class="li-tags"><span class="chip">plan_id = null</span><span class="chip">sRPE 270</span></div>
+        </div>
+        <div class="card" style="margin-top:14px">
+          <div class="card-t">记录实际训练</div>
+          <div class="row2">
+            <div class="field"><label>项目</label><input placeholder="如 300m × 5"></div>
+            <div class="field"><label>总时长(min)</label><input type="number" placeholder="75"></div>
+          </div>
+          <div class="row2">
+            <div class="field"><label>实际距离(m)</label><input type="number" placeholder="1500"></div>
+            <div class="field"><label>RPE (1-10)</label><input type="number" placeholder="7"></div>
+          </div>
+          <div class="field"><label>训练感受</label><textarea placeholder="后程跑姿是否变形、疲劳感受…"></textarea></div>
+          <button class="btn" onclick="toast('已保存到本机（演示）')">保存记录</button>
+        </div>
+      </div>
+
+      <div id="seg-perf" style="display:none">
+        <div class="card">
+          <div class="card-t">专项成绩 · 近期测试</div>
+          <div class="list-item" style="margin-bottom:8px">
+            <div class="li-top"><div class="li-title">400 m</div><span class="tag good">电子计时</span></div>
+            <div class="li-desc">45.82 秒 · 风速 +0.6 m/s · 12月5日 · 正式测试</div>
+          </div>
+          <div class="list-item" style="margin-bottom:8px">
+            <div class="li-top"><div class="li-title">300 m</div><span class="tag">电子计时</span></div>
+            <div class="li-desc">33.41 秒 · 风速 +1.2 m/s · 11月28日 · 训练测试</div>
+          </div>
+          <div class="list-item" style="margin-bottom:0">
+            <div class="li-top"><div class="li-title">150 m</div><span class="tag warn">非正式成绩</span></div>
+            <div class="li-desc">15.90 秒 · 风速 +2.4 m/s（超限）· 11月20日</div>
+          </div>
+        </div>
+        <button class="btn ghost" onclick="toast('原型：此处打开成绩录入表单')">+ 记录专项成绩</button>
+        <div class="foot-note">风速超过 +2.0 m/s 的成绩标记为非正式，不计入正式趋势</div>
+      </div>
+    </section>
+
+    <!-- 身体 -->
+    <section class="page" id="p-body">
+      <div class="hero-title" style="font-size:20px">身体状态</div>
+      <div class="card">
+        <div class="card-t">今日状态 <span class="more">可多次记录</span></div>
+        <div class="slider-row"><div class="slider-head"><span>整体疲劳</span><span class="val" id="v1">6</span></div><input type="range" min="1" max="10" value="6" oninput="document.getElementById('v1').textContent=this.value"></div>
+        <div class="slider-row"><div class="slider-head"><span>肌肉酸痛</span><span class="val" id="v3">5</span></div><input type="range" min="1" max="10" value="5" oninput="document.getElementById('v3').textContent=this.value"></div>
+        <div class="slider-row"><div class="slider-head"><span>精神状态</span><span class="val" id="v4">7</span></div><input type="range" min="1" max="10" value="7" oninput="document.getElementById('v4').textContent=this.value"></div>
+        <div class="slider-row"><div class="slider-head"><span>训练意愿</span><span class="val" id="v5">6</span></div><input type="range" min="1" max="10" value="6" oninput="document.getElementById('v5').textContent=this.value"></div>
+        <button class="btn" onclick="toast('身体状态已保存（演示）')">保存今日状态</button>
+      </div>
+
+      <div class="card">
+        <div class="card-t">疼痛记录 <span class="more">3D 模型 · 点击肌肉选择</span></div>
+        <div class="bodymap3d" id="body3d">
+          <div class="map3d-loading" id="map3dLoading"><div class="spin"></div><span>正在加载 3D 解剖模型…</span></div>
+          <div class="map3d-views">
+            <button class="on" data-view="front" onclick="set3DView('front')">正面</button>
+            <button data-view="back" onclick="set3DView('back')">背面</button>
+            <button data-view="left" onclick="set3DView('left')">左侧</button>
+            <button data-view="right" onclick="set3DView('right')">右侧</button>
+            <button data-view="ankle" onclick="set3DView('ankle')">足踝</button>
+          </div>
+          <div class="map3d-tools">
+            <button onclick="set3DLayer('muscle')" id="btnLayerMuscle" title="显示肌肉">肌</button>
+            <button onclick="set3DLayer('bone')" id="btnLayerBone" title="显示骨骼">骨</button>
+            <button onclick="toggleDeep3D()" id="btnDeep" title="显示深层肌肉">深</button>
+            <button onclick="togglePan3D()" id="btnPan" title="单指/左键拖动平移（再点切回旋转）">移</button>
+            <button onclick="cyclePalette3D()" id="btnPalette" class="on" title="配色：分区配色（点击切换）">区</button>
+            <button onclick="autoRotate3D()" id="btnSpin" title="自动旋转">↻</button>
+            <button onclick="reset3D()" title="重置视角">重置</button>
+          </div>
+          <div class="map3d-hud" id="map3dHud">拖动旋转 · 点「移」后单指拖动平移 · 滚轮缩放 · 点按肌肉选中</div>
+        </div>
+        <div class="map-hint">▲ 3D 人体模型 · 点「足踝」直达脚部特写；点「移」后单指/左键拖动可上下平移 · 数据来自开源 Écorché 解剖模型</div>
+        <div class="muscle-info" id="muscleInfo">
+          <div class="mi-top">
+            <button class="mi-multi" id="miMulti" onclick="toggleMulti()">多选</button>
+            <div class="mi-name"><div class="cn" id="miCn">—</div><div class="la" id="miLa">—</div></div>
+            <button class="mi-multi" onclick="clearSel()" title="清除选择" style="font-size:16px;padding:5px 10px">×</button>
+          </div>
+          <div class="mi-acts">
+            <button onclick="miAction('hide')">隐藏</button>
+            <button onclick="miAction('ghost')">透明</button>
+            <button onclick="miAction('only')">单独显示</button>
+            <button onclick="miAction('dimOthers')">透明其他</button>
+            <button onclick="miAction('reset')">复原</button>
+          </div>
+        </div>
+        <div class="sel-parts" id="selParts"><span class="sel-empty">未选择肌肉，可在模型上点击或手动输入</span></div>
+        <div class="manual-box">
+          <input id="manualPart" placeholder="未找到？手动输入，如：足底筋膜" />
+          <button onclick="addManualPart()">添加</button>
+        </div>
+        <div class="slider-row" style="margin-top:14px"><div class="slider-head"><span>疼痛程度</span><span class="val" id="pv">3</span></div><input type="range" min="0" max="10" value="3" oninput="document.getElementById('pv').textContent=this.value"></div>
+        <div class="row2">
+          <div class="field"><label>训练中是否疼痛</label><select><option>否</option><option>是</option></select></div>
+          <div class="field"><label>是否影响动作</label><select><option>否</option><option>轻微</option><option>明显</option></select></div>
+        </div>
+        <button class="btn ghost" onclick="savePain()">保存疼痛记录</button>
+        <div class="foot-note" style="margin-top:8px">左右按人体自身方位 · 点击已选标签可取消 · 模型来自 Écorché (CC BY-SA 4.0)</div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">昨晚睡眠 <span class="more">归属起床日</span></div>
+        <div class="row2">
+          <div class="field"><label>上床时间</label><input type="time" value="22:40"></div>
+          <div class="field"><label>起床时间</label><input type="time" value="06:55"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label>总睡眠时长</label><input value="7.2 h" readonly style="color:var(--text2)"></div>
+          <div class="field"><label>主观质量</label><select><option>较好</option><option selected>一般</option><option>较差</option></select></div>
+        </div>
+        <button class="btn ghost" onclick="toast('支持导入 Apple Health 导出的文件（演示）')">导入 Apple Health 文件</button>
+      </div>
+    </section>
+
+    <!-- 营养 -->
+    <section class="page" id="p-nutri">
+      <div class="hero-title" style="font-size:20px">营养管理</div>
+      <div class="card">
+        <div class="card-t">今日饮食 <span class="more">3 / 4 餐</span></div>
+        <div class="meal"><div class="meal-ic">☀</div><div class="meal-b"><div class="meal-n">早餐</div><div class="meal-d">鸡蛋 2 个 · 牛奶 250ml · 全麦面包</div></div></div>
+        <div class="meal"><div class="meal-ic">◈</div><div class="meal-b"><div class="meal-n">午餐</div><div class="meal-d">米饭 · 煎牛肉 · 西兰花 · 番茄</div></div></div>
+        <div class="meal"><div class="meal-ic">☾</div><div class="meal-b"><div class="meal-n">晚餐</div><div class="meal-d">面条 · 鸡胸肉 · 青菜</div></div></div>
+        <div class="meal"><div class="meal-ic">+</div><div class="meal-b"><div class="meal-n" style="color:var(--text3)">加餐 · 未记录</div><div class="meal-d">训练后补充</div></div></div>
+        <button class="btn ghost" style="margin-top:12px" onclick="toast('支持文字 / 图片 / 语音输入（演示）')">+ 添加饮食记录</button>
+      </div>
+
+      <div class="section-title"><span class="bar"></span>AI 营养建议</div>
+      <div class="ai-summary">
+        <div class="ai-line"><span class="ai-label fact">事实</span>今日已记录鸡蛋、牛奶、牛肉、鸡肉及足量主食与蔬菜</div>
+        <div class="ai-line"><span class="ai-label inf">推测</span>蛋白质来源分布较均匀，训练后加餐尚未记录，可考虑补充牛奶与香蕉</div>
+        <div class="ai-line"><span class="ai-label unk">未知</span>未记录饮水量与电解质摄入，高强度训练日需留意</div>
+      </div>
+      <div class="card">
+        <div class="card-t">补剂提示</div>
+        <div class="ai-line" style="font-size:12px;color:var(--text2)">铁剂等补充剂须先有检查结果与专业评估。所有补剂建议请核对 WADA 禁用清单并关注产品污染风险。</div>
+      </div>
+    </section>
+
+    <!-- AI 教练 -->
+    <section class="page" id="p-ai">
+      <div class="hero-title" style="font-size:20px">AI 教练</div>
+      <div class="report-tabs" id="reportTabs">
+        <button class="on" onclick="switchReport('daily')">每日分析</button>
+        <button onclick="switchReport('weekly')">每周分析</button>
+        <button onclick="switchReport('period')">周期分析</button>
+      </div>
+      <div class="status-line"><span class="pulse"></span><span id="reportStatus">报告已生成 · 异步任务完成</span></div>
+
+      <div id="reportBody">
+        <div class="card">
+          <div class="card-t">计划与实际完成情况</div>
+          <div class="ai-line"><span class="ai-label fact">事实</span>今日计划 2 项，实际完成 2 项；300m×5 平均 44.9s<span class="ref-link" onclick="showRef('session')">查看来源</span></div>
+        </div>
+        <div class="card">
+          <div class="card-t">训练负荷与恢复</div>
+          <div class="ai-line"><span class="ai-label fact">事实</span>今日 sRPE 788（力量 270 + 跑 518），整体疲劳 6/10<span class="ref-link" onclick="showRef('load')">查看来源</span></div>
+          <div class="ai-line"><span class="ai-label inf">推测</span>负荷处于本周高位，可能与连续两日高强度有关，建议关注明日状态</div>
+          <div class="ai-line"><span class="ai-label unk">未知</span>无 HRV / 晨脉数据，无法判断自主神经恢复</div>
+        </div>
+        <div class="card">
+          <div class="card-t">优先建议（不超过 3 条）</div>
+          <div class="ai-line" style="font-size:13px">1. 明日安排低强度恢复跑或休息<br>2. 训练后补充牛奶与香蕉<br>3. 关注右侧腘绳肌酸痛变化</div>
+        </div>
+        <div class="card">
+          <div class="card-t">数据核对</div>
+          <div class="ai-line" style="font-size:12px;color:var(--text2)">分析周期：2026-12-12 至 2026-12-18 · 使用记录 23 条 · 模型版本 gpt-4.1 · 提示词版本 v3</div>
+        </div>
+      </div>
+
+      <button class="btn" onclick="regenReport()">重新生成报告</button>
+      <div class="foot-note">报告采用异步任务生成，失败可重试；每条事实均可追溯至原始记录</div>
+    </section>
+
+    <!-- 档案 -->
+    <section class="page" id="p-arch">
+      <div class="hero-title" style="font-size:20px">训练档案</div>
+      <div class="card">
+        <div class="card-t">趋势分析</div>
+        <div class="trend-tabs" id="trendTabs">
+          <button class="on" onclick="switchTrend('load')">训练负荷</button>
+          <button onclick="switchTrend('fatigue')">疲劳</button>
+          <button onclick="switchTrend('sleep')">睡眠</button>
+          <button onclick="switchTrend('perf')">专项成绩</button>
+        </div>
+        <div class="chart-wrap" style="height:200px"><canvas id="trendChart"></canvas></div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">专项能力档案 <span class="more" id="perfCount">0 项</span></div>
+        <div id="perfList"></div>
+        <button class="btn ghost" style="margin-top:10px" onclick="openPerfForm()">+ 添加成绩项目</button>
+        <div class="foot-note" style="margin-top:8px">项目与成绩均由本人填写，可记录跑成绩、力量重量等任意指标</div>
+      </div>
+
+      <div class="card">
+        <div class="card-t">数据管理</div>
+        <button class="btn ghost" style="margin-bottom:10px" onclick="exportData()">导出全部数据（JSON）</button>
+        <button class="btn ghost" onclick="toast('原型：此处导出逐表 CSV')">导出逐表数据（CSV）</button>
+      </div>
+      <div class="foot-note">SprintLog 原型 · PRD V1.1 · 单用户架构预留多用户隔离</div>
+    </section>
+
+  </main>
+
+  <nav class="bottomnav">
+    <button class="nav-item active" data-p="home" onclick="go('home')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5L12 3l9 7.5V21H3z"/></svg>首页</button>
+    <button class="nav-item" data-p="train" onclick="go('train')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>训练</button>
+    <button class="nav-item" data-p="body" onclick="go('body')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20.8 4.6a5.5 5.5 0 00-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 00-7.8 7.8l1.1 1.1L12 21.2l7.8-7.7 1.1-1.1a5.5 5.5 0 000-7.8z"/></svg>身体</button>
+    <button class="nav-item" data-p="nutri" onclick="go('nutri')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 2v7a2 2 0 002 2h4a2 2 0 002-2V2M7 2v20M21 15V2a5 5 0 00-5 5v6a2 2 0 002 2h3zm0 0v7"/></svg>营养</button>
+    <button class="nav-item" data-p="ai" onclick="go('ai')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2a7 7 0 00-7 7c0 3 2 5 3 7h8c1-2 3-4 3-7a7 7 0 00-7-7zM9 21h6"/></svg>AI 教练</button>
+    <button class="nav-item" data-p="arch" onclick="go('arch')"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20h16M6 16v4M12 10v10M18 4v16"/></svg>档案</button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+  <div class="mask" id="mask" onclick="if(event.target===this)closeSheet()">
+    <div class="sheet">
+      <div class="sheet-h"><span id="sheetTitle">原始数据</span><button class="sheet-x" onclick="closeSheet()">×</button></div>
+      <div id="sheetBody"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+var loadChart=null,trendChart=null;
+function css(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function go(p){
+  document.querySelectorAll('.page').forEach(function(e){e.classList.remove('active')});
+  document.getElementById('p-'+p).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(function(b){b.classList.toggle('active',b.dataset.p===p)});
+  document.querySelector('main').scrollTop=0;
+  if(p==='home')setTimeout(drawLoad,30);
+  if(p==='arch')setTimeout(function(){drawTrend('load')},30);
+}
+function toast(m){var t=document.getElementById('toast');t.textContent=m;t.classList.add('show');clearTimeout(t._t);t._t=setTimeout(function(){t.classList.remove('show')},2000)}
+
+/* ===== 疼痛部位选择（3D 解剖模型 + 手动输入） ===== */
+var selectedParts=[];       // 已选肌肉英文名（模型 mesh 的 userData.name）
+var lastPicked=null;        // 信息卡展示对象
+var multiMode=false;
+var miMode=null;
+var manualParts=[];         // 手动输入、模型上没有的部位
+
+// 通过 name 拿到中文名 + 拉丁名（优先查模型映射，其次查手动输入）
+function muscleInfo(name){
+  var m=(window.MUSCLE_NAMES||{})[name];
+  if(m)return {cn:m.cn,latin:m.latin};
+  return {cn:name,latin:'手动输入'};
+}
+function latinOf(name){return muscleInfo(name).latin}
+
+// —— 3D 场景桥接：M3D 由 module script 注入 ——
+function m3d(){return window.M3D}
+function syncHighlights(){
+  if(m3d())m3d().setSelected(selectedParts);
+}
+function applyDisplayMode(){
+  if(!m3d())return;
+  m3d().setDisplayMode(miMode,selectedParts);
+}
+
+// 点击模型上的某块肌肉（由 3D 射线拾取回调）
+function pickMuscle(name){
+  if(!name)return;
+  var i=selectedParts.indexOf(name);
+  if(i>=0){
+    selectedParts.splice(i,1);
+    if(lastPicked===name)lastPicked=selectedParts[selectedParts.length-1]||null;
+  }else{
+    if(!multiMode){selectedParts=[];miMode=null}
+    selectedParts.push(name);lastPicked=name;
+  }
+  syncHighlights();applyDisplayMode();
+  renderSelectedParts();updateMuscleInfo();
+}
+function addManualPart(){
+  var inp=document.getElementById('manualPart'),name=inp.value.trim();
+  if(!name){toast('请输入部位名称');return}
+  if(selectedParts.indexOf(name)>=0){toast('该部位已添加');return}
+  if(!multiMode){selectedParts=[];miMode=null}
+  selectedParts.push(name);manualParts.push(name);lastPicked=name;inp.value='';
+  syncHighlights();applyDisplayMode();
+  renderSelectedParts();updateMuscleInfo();toast('已添加：'+name);
+}
+function removePart(name){
+  var i=selectedParts.indexOf(name);if(i>=0)selectedParts.splice(i,1);
+  if(lastPicked===name)lastPicked=selectedParts[selectedParts.length-1]||null;
+  syncHighlights();applyDisplayMode();
+  renderSelectedParts();updateMuscleInfo();
+}
+function renderSelectedParts(){
+  var box=document.getElementById('selParts');
+  if(!selectedParts.length){box.innerHTML='<span class="sel-empty">未选择肌肉，可在模型上点击或手动输入</span>';return}
+  box.innerHTML=selectedParts.map(function(n){
+    var info=muscleInfo(n);
+    var cn=info.cn.replace(/'/g,"\\'");
+    return '<span class="sel-chip" onclick="removePart(\''+cn.replace(/'/g,"\\'")+'\')" data-cn="'+cn+'">'+cn+' ×</span>';
+  }).join('');
+  // 修正：sel-chip 用中文显示，但 removePart 需收到 name —— 通过索引绑定
+  var chips=box.querySelectorAll('.sel-chip');
+  chips.forEach(function(c,i){c.onclick=function(){removePart(selectedParts[i])}});
+}
+/* ---- 选中肌肉信息卡 + 显示控制 ---- */
+function updateMuscleInfo(){
+  var info=document.getElementById('muscleInfo');
+  if(!lastPicked||selectedParts.indexOf(lastPicked)<0){info.classList.remove('show');return}
+  info.classList.add('show');
+  var mi=muscleInfo(lastPicked);
+  document.getElementById('miCn').textContent=mi.cn+(selectedParts.length>1?'  +'+(selectedParts.length-1):'');
+  document.getElementById('miLa').textContent=mi.latin;
+  document.getElementById('miMulti').classList.toggle('on',multiMode);
+}
+function toggleMulti(){multiMode=!multiMode;updateMuscleInfo();toast(multiMode?'已开启多选':'已关闭多选（单选）')}
+function clearSel(){
+  selectedParts=[];lastPicked=null;miMode=null;manualParts=[];
+  syncHighlights();applyDisplayMode();
+  document.querySelectorAll('.mi-acts button').forEach(function(b){b.classList.remove('on')});
+  renderSelectedParts();updateMuscleInfo();
+}
+function miAction(mode){
+  miMode=(miMode===mode)?null:mode;
+  document.querySelectorAll('.mi-acts button').forEach(function(b){b.classList.remove('on')});
+  if(miMode){
+    var btn=document.querySelector('.mi-acts button[onclick="miAction(\''+mode+'\')"]');
+    if(btn)btn.classList.add('on');
+    var msg={hide:'已隐藏选中肌肉',ghost:'选中肌肉已设为透明',only:'仅显示选中肌肉',dimOthers:'其他肌肉已半透明',reset:'已复原显示'}[mode];
+    toast(msg);
+  }else toast('已复原显示');
+  applyDisplayMode();
+}
+function savePain(){
+  if(!selectedParts.length){toast('请先选择疼痛部位');return}
+  var names=selectedParts.slice();
+  var rec={date:new Date().toISOString().slice(0,10),parts:names.map(function(n){return muscleInfo(n).cn}),en:names,level:document.getElementById('pv').textContent};
+  var all=JSON.parse(localStorage.getItem('sl-pain')||'[]');all.push(rec);
+  localStorage.setItem('sl-pain',JSON.stringify(all));
+  toast('已保存 '+names.length+' 个部位');
+  selectedParts=[];lastPicked=null;miMode=null;manualParts=[];
+  syncHighlights();applyDisplayMode();
+  document.querySelectorAll('.mi-acts button').forEach(function(b){b.classList.remove('on')});
+  renderSelectedParts();updateMuscleInfo();
+}
+
+/* ===== 3D 查看器控制（调用 M3D） ===== */
+function set3DView(v){if(m3d())m3d().setView(v);
+  document.querySelectorAll('.map3d-views button').forEach(function(b){b.classList.toggle('on',b.dataset.view===v)})}
+function set3DLayer(l){if(m3d())m3d().setLayer(l)}
+function toggleDeep3D(){if(m3d())m3d().toggleDeep()}
+function togglePan3D(){if(m3d())m3d().togglePan()}
+function cyclePalette3D(){
+  if(!m3d())return;
+  var label=m3d().cyclePalette();
+  var b=document.getElementById('btnPalette');
+  if(b){
+    var short={'分区配色':'区','经典红':'红','灰度':'灰'}[label]||'色';
+    b.textContent=short;b.title='配色：'+label+'（点击切换）';
+  }
+}
+function autoRotate3D(){if(m3d())m3d().toggleSpin()}
+function reset3D(){if(m3d())m3d().resetView()}
+
+/* ===== 专项能力档案（自由录入） ===== */
+function getPerf(){try{return JSON.parse(localStorage.getItem('sl-perf')||'[]')}catch(e){return []}}
+function setPerf(a){localStorage.setItem('sl-perf',JSON.stringify(a))}
+function renderPerf(){
+  var a=getPerf(),list=document.getElementById('perfList');
+  document.getElementById('perfCount').textContent=a.length+' 项';
+  if(!a.length){list.innerHTML='<div class="empty" style="padding:18px 10px">还没有成绩项目，点击下方按钮添加</div>';return}
+  list.innerHTML=a.map(function(r,i){
+    var esc=function(s){return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;')};
+    return '<div class="list-item" style="margin-bottom:8px"><div class="li-top"><div><div class="li-title">'+esc(r.name)+'</div>'+
+      (r.note?'<div class="li-desc" style="margin-top:3px">'+esc(r.note)+'</div>':'')+'</div>'+
+      '<div style="display:flex;align-items:center;gap:8px"><b style="color:var(--accent);white-space:nowrap">'+esc(r.value)+'</b>'+
+      '<button class="del-x" onclick="delPerf('+i+')" title="删除">×</button></div></div></div>';
+  }).join('');
+}
+function openPerfForm(){
+  document.getElementById('sheetTitle').textContent='添加成绩项目';
+  document.getElementById('sheetBody').innerHTML=
+    '<div class="field"><label>项目名称</label><input id="pfName" placeholder="如 400米最好成绩 / 深蹲最大重量"></div>'+
+    '<div class="field"><label>成绩 / 数值</label><input id="pfValue" placeholder="如 45.82 秒 / 100 kg"></div>'+
+    '<div class="field"><label>备注（可选）</label><input id="pfNote" placeholder="如 2026-12-05 正式测试 / 电子计时"></div>'+
+    '<button class="btn" onclick="addPerf()">保存项目</button>';
+  document.getElementById('mask').classList.add('show');
+}
+function addPerf(){
+  var name=document.getElementById('pfName').value.trim(),value=document.getElementById('pfValue').value.trim();
+  if(!name||!value){toast('请填写项目名称和成绩');return}
+  var a=getPerf();a.push({name:name,value:value,note:document.getElementById('pfNote').value.trim()});
+  setPerf(a);renderPerf();closeSheet();toast('已添加：'+name);
+}
+function delPerf(i){var a=getPerf();a.splice(i,1);setPerf(a);renderPerf();toast('已删除')}
+function switchSeg(s){
+  ['plan','actual','perf'].forEach(function(x){document.getElementById('seg-'+x).style.display=x===s?'block':'none'});
+  document.querySelectorAll('#trainSeg button').forEach(function(b,i){b.classList.toggle('on',['plan','actual','perf'][i]===s)});
+}
+function switchReport(s){
+  document.querySelectorAll('#reportTabs button').forEach(function(b,i){b.classList.toggle('on',['daily','weekly','period'][i]===s)});
+  document.getElementById('reportStatus').textContent=(s==='daily'?'每日':s==='weekly'?'每周':'周期')+'报告 · 异步任务完成';
+}
+function switchTrend(s){
+  document.querySelectorAll('#trendTabs button').forEach(function(b,i){b.classList.toggle('on',['load','fatigue','sleep','perf'][i]===s)});
+  drawTrend(s);
+}
+function regenReport(){
+  var st=document.getElementById('reportStatus');st.textContent='任务排队中 · queued';
+  setTimeout(function(){st.textContent='正在分析历史数据 · running'},700);
+  setTimeout(function(){st.textContent='报告已生成 · done';toast('报告已重新生成（演示）')},1600);
+}
+function showRef(k){
+  var d={
+    load:'<div class="ai-line"><span class="ai-label fact">来源记录</span>training_sessions：2026-12-12 至 12-18 共 6 条</div><div class="ai-line" style="font-size:12px;color:var(--text2)">sRPE 负荷由后端按指标字典计算：RPE × 时长（分钟），AI 未参与运算。</div>',
+    session:'<div class="ai-line"><span class="ai-label fact">来源记录</span>training_sessions #TR-2214：300m×5，43.8/44.2/44.9/45.6/46.1s，RPE 7</div><div class="ai-line" style="font-size:12px;color:var(--text2)">关联训练计划 #TP-318（plan_id），实际记录独立保存。</div>'
+  };
+  document.getElementById('sheetTitle').textContent='原始数据引用';
+  document.getElementById('sheetBody').innerHTML=d[k]||'';
+  document.getElementById('mask').classList.add('show');
+}
+function closeSheet(){document.getElementById('mask').classList.remove('show')}
+
+/* ===== 训练计划录入与列表 ===== */
+var PLAN_KEY='sl-plans';
+var PLAN_SEED=[
+  {id:'TP-DEMO1',title:'上午 · 力量训练',date:'',desc:'深蹲 4×6 · 髋外展 3×12 · 核心循环 3 组',rest:'90s',coach:'控制离心',target:'',distance:'',intensity:'力量',status:'done'},
+  {id:'TP-DEMO2',title:'下午 · 专项跑',date:'',desc:'300m × 5 组 · 目标 43–45s · 组间 6 分钟',rest:'',coach:'',target:'43–45s',distance:'1500',intensity:'专项',status:'done'}
+];
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function getPlans(){
+  try{var a=JSON.parse(localStorage.getItem(PLAN_KEY)||'null');if(Array.isArray(a))return a}catch(e){}
+  setPlans(PLAN_SEED);return PLAN_SEED.slice();
+}
+function setPlans(a){localStorage.setItem(PLAN_KEY,JSON.stringify(a))}
+function renderPlans(){
+  var box=document.getElementById('planList');if(!box)return;
+  var a=getPlans();
+  if(!a.length){box.innerHTML='<div class="empty">还没有训练计划，点下方按钮新建</div>';return}
+  box.innerHTML=a.map(function(p,i){
+    var chips=[];
+    if(p.rest)chips.push('<span class="chip">组间休息 '+esc(p.rest)+'</span>');
+    if(p.coach)chips.push('<span class="chip">教练备注：'+esc(p.coach)+'</span>');
+    if(p.target)chips.push('<span class="chip">目标 '+esc(p.target)+'</span>');
+    if(p.distance)chips.push('<span class="chip">距离 '+esc(p.distance)+'m</span>');
+    if(p.intensity)chips.push('<span class="chip">强度 '+esc(p.intensity)+'</span>');
+    var done=p.status==='done';
+    return '<div class="list-item">'+
+      '<div class="li-top"><div class="li-title">'+esc(p.title)+'</div><span class="tag '+(done?'good':'')+'">'+(done?'已完成':'计划中')+'</span></div>'+
+      (p.date?'<div class="li-time">'+esc(p.date)+'</div>':'')+
+      '<div class="li-desc">'+esc(p.desc||'')+'</div>'+
+      (chips.length?'<div class="li-tags">'+chips.join('')+'</div>':'')+
+      '<div class="plan-ops">'+
+        '<button class="chip" onclick="togglePlan('+i+')">'+(done?'标为计划中':'标为已完成')+'</button>'+
+        '<button class="chip" onclick="openPlanForm('+i+')">编辑</button>'+
+        '<button class="chip del" onclick="delPlan('+i+')">删除</button>'+
+      '</div></div>';
+  }).join('');
+}
+function openPlanForm(i){
+  var a=getPlans(),p=(i==null?null:a[i]);
+  var d=p||{title:'',date:new Date().toISOString().slice(0,10),desc:'',rest:'',coach:'',target:'',distance:'',intensity:'专项',status:'plan'};
+  document.getElementById('sheetTitle').textContent=p?'编辑训练计划':'新建训练计划';
+  document.getElementById('sheetBody').innerHTML=
+    '<div class="field"><label>标题</label><input id="pfTitle" value="'+esc(d.title)+'" placeholder="如 上午 · 力量训练"></div>'+
+    '<div class="field"><label>日期</label><input type="date" id="pfDate" value="'+esc(d.date)+'"></div>'+
+    '<div class="field"><label>训练内容</label><textarea id="pfDesc" placeholder="如 深蹲 4×6 · 髋外展 3×12">'+esc(d.desc)+'</textarea></div>'+
+    '<div class="row2">'+
+      '<div class="field"><label>组间休息</label><input id="pfRest" value="'+esc(d.rest)+'" placeholder="90s"></div>'+
+      '<div class="field"><label>目标</label><input id="pfTarget" value="'+esc(d.target)+'" placeholder="43–45s"></div>'+
+    '</div>'+
+    '<div class="row2">'+
+      '<div class="field"><label>距离(m)</label><input type="number" id="pfDistance" value="'+esc(d.distance)+'" placeholder="1500"></div>'+
+      '<div class="field"><label>强度</label><select id="pfIntensity">'+['专项','速度','力量','有氧','恢复','其他'].map(function(x){return '<option'+(d.intensity===x?' selected':'')+'>'+x+'</option>'}).join('')+'</select></div>'+
+    '</div>'+
+    '<div class="field"><label>教练备注</label><input id="pfCoach" value="'+esc(d.coach)+'" placeholder="控制离心"></div>'+
+    '<div class="field"><label>状态</label><select id="pfStatus"><option value="plan"'+(d.status!=='done'?' selected':'')+'>计划中</option><option value="done"'+(d.status==='done'?' selected':'')+'>已完成</option></select></div>'+
+    '<div class="form-actions"><button class="btn" onclick="savePlan('+(i==null?'null':i)+')">保存计划</button><button class="btn ghost" onclick="closeSheet()">取消</button></div>';
+  document.getElementById('mask').classList.add('show');
+  setTimeout(function(){var el=document.getElementById('pfTitle');if(el)el.focus()},120);
+}
+function savePlan(i){
+  var g=function(id){var el=document.getElementById(id);return el?(el.value||''):''};
+  var title=g('pfTitle').trim();
+  if(!title){toast('请填写标题');return}
+  var a=getPlans();
+  var rec={id:(i==null?('TP-'+Date.now()):(a[i].id||('TP-'+Date.now()))),
+    title:title,date:g('pfDate'),desc:g('pfDesc').trim(),rest:g('pfRest').trim(),
+    target:g('pfTarget').trim(),distance:g('pfDistance').trim(),intensity:g('pfIntensity'),
+    coach:g('pfCoach').trim(),status:g('pfStatus')};
+  if(i==null)a.push(rec);else a[i]=rec;
+  setPlans(a);renderPlans();closeSheet();toast(i==null?'计划已保存':'计划已更新');
+}
+function togglePlan(i){var a=getPlans();a[i].status=a[i].status==='done'?'plan':'done';setPlans(a);renderPlans()}
+function delPlan(i){if(!confirm('删除这条训练计划？'))return;var a=getPlans();a.splice(i,1);setPlans(a);renderPlans();toast('已删除')}
+function exportData(){
+  var data={version:'PRD-V1.1-prototype',exportedAt:new Date().toISOString(),note:'模拟数据，仅用于原型演示',training_plans:getPlans(),training_sessions:[{id:'TR-2214',date:'2026-12-18',item:'300m×5',rpe:7,duration:74}],body_statuses:[{date:'2026-12-18',fatigue:6,soreness:5}],pain_records:JSON.parse(localStorage.getItem('sl-pain')||'[]'),performance_records:getPerf(),ai_reports:[{type:'daily',status:'done'}]};
+  var blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='SprintLog_export.json';a.click();
+  toast('已导出 JSON 文件');
+}
+function chartColors(){return{text:css('--text2'),grid:css('--border'),accent:css('--accent'),good:css('--good'),info:css('--info'),warn:css('--warn')}}
+function drawLoad(){
+  var c=chartColors(),ctx=document.getElementById('loadChart');
+  if(loadChart)loadChart.destroy();
+  loadChart=new Chart(ctx,{type:'bar',data:{labels:['12/12','12/13','12/14','12/15','12/16','12/17','12/18'],datasets:[{data:[320,0,410,180,520,0,788],backgroundColor:[c.accent,c.accent,c.accent,c.accent,c.accent,c.accent,c.warn],borderRadius:6,barPercentage:.6}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{display:false}},y:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid},beginAtZero:true}}}});
+}
+function drawTrend(k){
+  var c=chartColors(),ctx=document.getElementById('trendChart');
+  var cfg={
+    load:{label:'sRPE 负荷',data:[320,410,180,520,388,610,428],color:c.accent},
+    fatigue:{label:'整体疲劳',data:[4,5,3,6,5,7,6],color:c.warn},
+    sleep:{label:'睡眠时长(h)',data:[6.8,7.4,7.1,6.5,7.8,7.0,7.2],color:c.info},
+    perf:{label:'400m 成绩(秒)',data:[46.9,46.5,46.2,46.0,45.9,45.8,45.82],color:c.good}
+  }[k];
+  if(trendChart)trendChart.destroy();
+  trendChart=new Chart(ctx,{type:'line',data:{labels:['W1','W2','W3','W4','W5','W6','W7'],datasets:[{label:cfg.label,data:cfg.data,borderColor:cfg.color,backgroundColor:cfg.color,tension:.35,pointRadius:3,fill:false,borderWidth:2.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:c.text,font:{size:11}}}},scales:{x:{ticks:{color:c.text,font:{size:10}},grid:{display:false}},y:{ticks:{color:c.text,font:{size:10}},grid:{color:c.grid}}}}});
+}
+document.getElementById('themeBtn').onclick=function(){
+  var cur=document.documentElement.getAttribute('data-theme');
+  var next=cur==='light'?'dark':'light';
+  document.documentElement.setAttribute('data-theme',next);
+  localStorage.setItem('sl-theme',next);
+  document.querySelector('meta[name=theme-color]').setAttribute('content',next==='light'?'#f1f5fa':'#0d1421');
+  if(document.getElementById('p-home').classList.contains('active'))drawLoad();
+  if(document.getElementById('p-arch').classList.contains('active'))drawTrend('load');
+  toast(next==='light'?'已切换浅色模式':'已切换深色模式');
+};
+(function(){
+  var saved=localStorage.getItem('sl-theme');
+  if(saved)document.documentElement.setAttribute('data-theme',saved);
+  var d=new Date(),wk=['周日','周一','周二','周三','周四','周五','周六'];
+  document.getElementById('dateSub').textContent=wk[d.getDay()]+' · '+(d.getMonth()+1)+'月'+d.getDate()+'日';
+  drawLoad();
+  renderPerf();
+  renderPlans();
+  renderSelectedParts();
+  // 支持 ?page=body 深链（便于直接打开某页）
+  var _pg=new URLSearchParams(location.search).get('page');
+  if(_pg&&document.getElementById('p-'+_pg))go(_pg);
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(function(){});
+  }
+})();
+</script>
+
+<!-- ===== 3D 解剖模型查看器（Three.js ES Module） ===== -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+(function(){
+  var host=document.getElementById('body3d');
+  var loading=document.getElementById('map3dLoading');
+  var hud=document.getElementById('map3dHud');
+  if(!host){return}
+
+  var W=host.clientWidth||320, H=host.clientHeight||420;
+  var scene=new THREE.Scene();
+  var camera=new THREE.PerspectiveCamera(38,W/H,0.01,100);
+  camera.position.set(0,1.0,3.2);
+
+  var renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+  renderer.setSize(W,H);
+  renderer.outputColorSpace=THREE.SRGBColorSpace;
+  host.insertBefore(renderer.domElement,host.firstChild);
+
+  var controls=new OrbitControls(camera,renderer.domElement);
+  controls.enableDamping=true;controls.dampingFactor=0.08;
+  controls.target.set(0,0.95,0);
+  controls.minDistance=0.35;controls.maxDistance=8;
+  // 允许上下/左右平移：足踝等局部放大时可用右键拖动或双指拖动画面把部位移到中心
+  controls.enablePan=true;
+  controls.screenSpacePanning=true;
+  // 平移范围约束，避免把模型拖出视野
+  var panBounds={x:0.7,yMin:0.05,yMax:1.8,z:0.7};
+  function clampPan(){
+    var t=controls.target;
+    t.x=Math.max(-panBounds.x,Math.min(panBounds.x,t.x));
+    t.y=Math.max(panBounds.yMin,Math.min(panBounds.yMax,t.y));
+    t.z=Math.max(-panBounds.z,Math.min(panBounds.z,t.z));
+  }
+  // 屏蔽右键菜单，右键拖动用于平移
+  renderer.domElement.addEventListener('contextmenu',function(e){e.preventDefault()});
+  controls.update();
+
+  // 灯光：半球天光 + 主光/补光/轮廓光，压低环境光以增强肌肉体积与沟壑层次
+  scene.add(new THREE.HemisphereLight(0xe8f0ff,0x4a3832,0.9));
+  scene.add(new THREE.AmbientLight(0xffffff,0.32));
+  var key=new THREE.DirectionalLight(0xfff4e8,2.15);key.position.set(2,3,4);scene.add(key);
+  var fill=new THREE.DirectionalLight(0xcfe0ff,0.75);fill.position.set(-3,1,-2);scene.add(fill);
+  var rim=new THREE.DirectionalLight(0xffc79a,0.55);rim.position.set(0,2,-4);scene.add(rim);
+
+  var model=null;
+  var muscleMeshes=[];       // 浅层肌肉 mesh（默认可见）
+  var deepMeshes=[];         // 深层肌肉 mesh（默认隐藏）
+  var boneMeshes=[];         // 骨骼 mesh
+  var skinMeshes=[];
+  var curLayer='muscle';
+  var showDeep=false;
+  var spinning=false;
+  var selColor=new THREE.Color(0x2dd4a7);         // 选中高亮（青绿）
+
+  // —— 解剖分区配色 ——
+  // 低饱和医学图谱风：按肌群区域上色，让相邻肌肉一眼可分；
+  // 再用名称 hash 做细微明度抖动，避免同区域肌肉糊成一片。
+  // 规则按「具体 → 泛化」排列，防止 biceps femoris 被 biceps(上臂) 抢先匹配。
+  var REGION_RULES=[
+    {re:/frontalis|temporalis|orbicularis|zygomatic|nasalis|mentalis|masseter|risorius|procerus|labii|oculi|oris/i,c:0xc08e94}, // 面部 玫瑰灰
+    {re:/sternocleidomastoid|omohyoid|sternohyoid|sternothyroid|thyrohyoid|splenius|levator scapulae|scalen/i,c:0x9b8fb8},     // 颈喉 紫灰
+    {re:/deltoid|trapezius|infraspinatus|supraspinatus|teres|rhomboid|latissimus|thoracolumbar/i,c:0x6d8fae},                   // 肩背 钢蓝
+    {re:/pectoralis|serratus|subclavius/i,c:0xb97463},                                                                          // 胸 砖红
+    {re:/rectus abdominis|linea alba|oblique|abdominis/i,c:0xc4a062},                                                           // 腹 沙金
+    {re:/gluteus|iliotibial|tensor fasciae|iliopsoas|pectineus/i,c:0xa47ba8},                                                    // 髋臀 藕紫
+    {re:/biceps femoris|semitendinosus|semimembranosus|hamstring/i,c:0x8c7fa0},                                                  // 腘绳肌 灰紫
+    {re:/rectus femoris|vastus|sartorius|adductor|gracilis|quadriceps/i,c:0xbb8452},                                             // 大腿前内 赭橙
+    {re:/gastrocnemius|soleus|calcaneal|tibialis|fibularis|hallucis|extensor digitorum longus|flexor digitorum brevis/i,c:0x5f9c8f}, // 小腿足 松绿
+    {re:/biceps|triceps|brachialis|brachioradialis|coracobrachialis|anconeus/i,c:0x7fa08e},                                      // 上臂 灰绿
+    {re:/carpi|digiti|digitorum|pollicis|palmaris|lumbrical|interosseous/i,c:0x9aa6c0}                                           // 前臂手 灰蓝
+  ];
+  var PALETTE_ORDER=['anatomy','classic','mono'];
+  var PALETTE_LABEL={anatomy:'分区配色',classic:'经典红',mono:'灰度'};
+  var paletteIdx=0,paletteName='anatomy';
+  function hashStr(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+  function regionColor(name,deep){
+    var c;
+    if(paletteName==='classic')c=0x9e3b30;
+    else if(paletteName==='mono')c=0xb6b6b6;
+    else{
+      c=0x9c8f86;
+      for(var i=0;i<REGION_RULES.length;i++){if(REGION_RULES[i].re.test(name)){c=REGION_RULES[i].c;break}}
+    }
+    var col=new THREE.Color(c);
+    if(paletteName==='anatomy'){
+      var j=((hashStr(name)%997)/997-0.5)*0.075;
+      col.offsetHSL(0,0,j);
+      if(deep)col.offsetHSL(0,-0.05,-0.07);
+    }
+    return col;
+  }
+
+  // —— 肌肉边界：分区配色本身已能清晰区分各块肌肉，不再叠加表面描边线 ——
+  // （早期用 EdgesGeometry 勾边会带出大量表面碎纹，已移除）
+  function syncOutline(){}
+
+  // 每块肌肉克隆独立材质（模型默认共享材质，直接改色会污染全部肌肉），再保存原始属性
+  function initMat(mesh,deep){
+    if(Array.isArray(mesh.material))mesh.material=mesh.material.map(function(m){return m.clone()});
+    else mesh.material=mesh.material.clone();
+    var mat=mesh.material;
+    mat.userData=mat.userData||{};
+    // 按解剖分区保存"原始色"，复原时回到分区色而不是模型默认白色
+    var c=regionColor(mesh.userData.muscleName||mesh.name,!!deep);
+    mat.userData.baseColor=c.clone();
+    mat.userData.baseOpacity=(mat.opacity!=null?mat.opacity:1);
+    mat.userData.baseTransparent=!!mat.transparent;
+    mat.vertexColors=false;  // 关掉顶点色，用分区色，便于高亮
+    mat.roughness=0.88;mat.metalness=0;
+    if(mat.color)mat.color.copy(c);
+    if(mat.emissive){mat.emissive=new THREE.Color(0x000000);mat.emissiveIntensity=0.0;}
+  }
+
+  var loader=new GLTFLoader();
+  loader.setMeshoptDecoder(MeshoptDecoder);
+  loader.load('./assets/ecorche.meshopt.glb',function(gltf){
+    model=gltf.scene;
+    // 根节点已自带 scale=0.0001（GLTFLoader 会自动应用），加载后已是米制、脚底 y≈0。
+    // 这里只做居中与统一缩放到 1.75m 高，不再重复乘 0.0001。
+    var box=new THREE.Box3().setFromObject(model);
+    var ctr=box.getCenter(new THREE.Vector3());
+    var size=box.getSize(new THREE.Vector3());
+    var h=size.y||1.75;
+    var s=1.75/h;                          // 目标身高 1.75m
+    model.scale.multiplyScalar(s);
+    // 重新计算缩放后的包围盒，把水平中心移到 x=0、脚底移到 y=0
+    model.updateMatrixWorld(true);
+    var box2=new THREE.Box3().setFromObject(model);
+    var ctr2=box2.getCenter(new THREE.Vector3());
+    model.position.set(-ctr2.x,-box2.min.y,-ctr2.z);
+
+    model.traverse(function(o){
+      if(!o.isMesh)return;
+      var info=o.userData||{};
+      var layer=info.layer||'';
+      if(layer==='skeleton'||/bone|cartilage|tooth|eye/.test(info.tissue||'')){
+        boneMeshes.push(o);o.visible=false;
+      }else if(layer==='skin'){
+        skinMeshes.push(o);o.visible=false;
+      }else if(layer==='deep muscles'){
+        // 深层肌肉：默认隐藏，可切换显示
+        o.userData.muscleName=info.name||o.name;
+        deepMeshes.push(o);o.visible=false;
+      }else{
+        // 浅层肌肉（默认可见）
+        o.userData.muscleName=info.name||o.name;
+        muscleMeshes.push(o);
+      }
+      var isBone=layer==='skeleton'||/bone|cartilage|tooth|eye/.test(info.tissue||'');
+      initMat(o,layer==='deep muscles');
+      if(isBone){
+        var boneCol=new THREE.Color(0xe8dfc8);
+        o.material.userData.baseColor=boneCol.clone();
+        if(o.material.color)o.material.color.copy(boneCol);
+      }
+    });
+    scene.add(model);
+
+    if(loading)loading.style.display='none';
+    setLayer('muscle');
+    syncHighlights();
+    if(hud)hud.textContent='拖动旋转 · 双指/滚轮缩放 · 点按肌肉选中';
+    window.__M3D_READY__=true;
+  },function(xhr){
+    if(loading)loading.innerHTML='<span style="color:#f87171">模型加载失败 ('+(xhr&&xhr.loaded?xhr.loaded:0)+' 字节)</span>';
+    if(hud)hud.textContent='模型加载失败，请检查网络或文件';
+  },function(xhr){
+    if(loading&&xhr.total)loading.querySelector('span').textContent='正在加载 3D 模型… '+Math.round(xhr.loaded/xhr.total*100)+'%';
+  });
+
+  // 射线拾取
+  var raycaster=new THREE.Raycaster();
+  var pointer=new THREE.Vector2();
+  var downX=0,downY=0,downT=0;
+  renderer.domElement.addEventListener('pointerdown',function(e){downX=e.clientX;downY=e.clientY;downT=Date.now()});
+  renderer.domElement.addEventListener('pointerup',function(e){
+    var dx=e.clientX-downX,dy=e.clientY-downY;
+    if(Math.sqrt(dx*dx+dy*dy)>6||Date.now()-downT>400)return; // 拖拽不算点击
+    if(!model)return;
+    var r=renderer.domElement.getBoundingClientRect();
+    pointer.x=((e.clientX-r.left)/r.width)*2-1;
+    pointer.y=-((e.clientY-r.top)/r.height)*2+1;
+    raycaster.setFromCamera(pointer,camera);
+    var targets=muscleMeshes.concat(deepMeshes).filter(function(m){return m.visible});
+    var hits=raycaster.intersectObjects(targets,false);
+    if(hits.length){
+      var name=hits[0].object.userData.muscleName;
+      if(typeof window.pickMuscle==='function')window.pickMuscle(name);
+    }
+  });
+
+  // —— 对外 API ——
+  function resetMat(mesh){
+    var mat=mesh.material,u=mat.userData||{};
+    if(mat.color&&u.baseColor)mat.color.copy(u.baseColor);
+    mat.opacity=(u.baseOpacity!=null?u.baseOpacity:1);
+    mat.transparent=!!u.baseTransparent;
+    mat.emissive=new THREE.Color(0x000000);
+    mat.emissiveIntensity=0;
+    mesh.visible=true;
+    syncOutline(mesh,1,false);
+  }
+  function allMuscles(){return muscleMeshes.concat(deepMeshes)}
+  // 重置材质但保留"是否属于深层"的可见性
+  function resetMatKeepVisible(mesh,isDeep){
+    var mat=mesh.material,u=mat.userData||{};
+    if(mat.color&&u.baseColor)mat.color.copy(u.baseColor);
+    mat.opacity=(u.baseOpacity!=null?u.baseOpacity:1);
+    mat.transparent=!!u.baseTransparent;
+    mat.emissive=new THREE.Color(0x000000);
+    mat.emissiveIntensity=0;
+    mesh.visible=(curLayer!=='bone')&&(isDeep?showDeep:true)&&mat.opacity>0.05;
+    syncOutline(mesh,mat.opacity/(u.baseOpacity||1),false);
+  }
+  function setSelected(names){
+    names=names||[];
+    muscleMeshes.forEach(function(m){resetMatKeepVisible(m,false)});
+    deepMeshes.forEach(function(m){resetMatKeepVisible(m,true)});
+    if(curLayer==='muscle'||curLayer==='bone'){
+      allMuscles().forEach(function(m){
+        if(names.indexOf(m.userData.muscleName)>=0&&m.visible){
+          m.material.color.copy(selColor);
+          m.material.emissive.copy(selColor);
+          m.material.emissiveIntensity=0.4;
+          syncOutline(m,1,true);
+        }
+      });
+    }
+  }
+  function setDisplayMode(mode,names){
+    names=names||[];
+    allMuscles().forEach(function(m){
+      var isDeep=deepMeshes.indexOf(m)>=0;
+      var mat=m.material,u=mat.userData||{};
+      if(mat.color&&u.baseColor)mat.color.copy(u.baseColor);
+      mat.opacity=(u.baseOpacity!=null?u.baseOpacity:1);
+      mat.transparent=!!u.baseTransparent;
+      mat.emissive=new THREE.Color(0x000000);mat.emissiveIntensity=0;
+      m.visible=(curLayer!=='bone')&&(isDeep?showDeep:true);
+      var sel=names.indexOf(m.userData.muscleName)>=0;
+      if(mode==='hide'&&sel)m.visible=false;
+      else if(mode==='ghost'&&sel){m.material.transparent=true;m.material.opacity=0.22}
+      else if(mode==='only'&&!sel){m.material.transparent=true;m.material.opacity=0.1}
+      else if(mode==='dimOthers'&&!sel){m.material.transparent=true;m.material.opacity=0.28}
+      syncOutline(m,mat.opacity/(u.baseOpacity||1),sel);
+    });
+    if(names.length)allMuscles().forEach(function(m){
+      if(names.indexOf(m.userData.muscleName)>=0&&m.visible){
+        m.material.color.copy(selColor);m.material.emissive.copy(selColor);m.material.emissiveIntensity=0.4;
+        syncOutline(m,1,true);
+      }
+    });
+  }
+  function setLayer(l){
+    curLayer=l;
+    boneMeshes.forEach(function(m){m.visible=(l==='bone')});
+    skinMeshes.forEach(function(m){m.visible=false});
+    allMuscles().forEach(function(m){
+      var isDeep=deepMeshes.indexOf(m)>=0;
+      m.visible=(l!=='bone')&&(isDeep?showDeep:true)&&m.material.opacity>0.05;
+    });
+    var b=document.getElementById('btnLayerMuscle'),k=document.getElementById('btnLayerBone');
+    if(b)b.classList.toggle('on',l==='muscle');
+    if(k)k.classList.toggle('on',l==='bone');
+    if(hud)hud.textContent=(l==='bone'?'骨骼视图':'肌肉视图')+' · 拖动旋转 · 点按选中';
+  }
+  function toggleDeep(){
+    showDeep=!showDeep;
+    var btn=document.getElementById('btnDeep');if(btn)btn.classList.toggle('on',showDeep);
+    setLayer(curLayer);
+    setSelected(typeof selectedParts!=='undefined'?selectedParts:[]);
+    if(hud)hud.textContent=showDeep?'已显示深层肌肉（点按可选）':'已隐藏深层肌肉';
+  }
+  function setView(v){
+    if(!model)return;
+    var d=3.2;
+    var pos,tgt;
+    if(v==='ankle'){pos=[0.15,0.42,1.35];tgt=[0,0.22,0]}
+    else{
+      pos={front:[0,1.05,d],back:[0,1.05,-d],left:[-d,1.05,0],right:[d,1.05,0]}[v]||[0,1.05,d];
+      tgt=[0,0.95,0];
+    }
+    camera.position.set(pos[0],pos[1],pos[2]);
+    controls.target.set(tgt[0],tgt[1],tgt[2]);
+    clampPan();controls.update();
+    if(hud)hud.textContent=(v==='ankle'?'足踝特写 · 右键/双指拖动平移 · 滚轮缩放':'视角已切换 · 右键/双指拖动平移 · 滚轮缩放');
+  }
+  function resetView(){setView('front');camera.zoom=1;camera.updateProjectionMatrix()}
+  function toggleSpin(){spinning=!spinning;
+    var b=document.getElementById('btnSpin');if(b)b.classList.toggle('on',spinning);
+    if(hud)hud.textContent=spinning?'自动旋转中 · 拖动可停止':'拖动旋转 · 点按肌肉选中';}
+
+  // 单指/左键「平移模式」：开启后拖动直接上下左右移动模型，便于把足踝移到视野中心再放大
+  var panMode=false;
+  function togglePan(){
+    panMode=!panMode;
+    controls.mouseButtons.LEFT=panMode?THREE.MOUSE.PAN:THREE.MOUSE.ROTATE;
+    controls.touches.ONE=panMode?THREE.TOUCH.PAN:THREE.TOUCH.ROTATE;
+    var b=document.getElementById('btnPan');if(b)b.classList.toggle('on',panMode);
+    if(hud)hud.textContent=panMode?'平移模式 · 单指/左键拖动移动模型 · 再点「移」切回旋转':'旋转模式 · 拖动旋转 · 点按肌肉选中';
+  }
+
+  // 配色循环：分区配色 → 经典红 → 灰度 → 分区配色
+  function cyclePalette(){
+    var order=['anatomy','classic','mono'];
+    var label={anatomy:'分区配色',classic:'经典红',mono:'灰度'};
+    paletteIdx=(paletteIdx+1)%order.length;
+    paletteName=order[paletteIdx];
+    if(model){
+      allMuscles().forEach(function(m){
+        var deep=deepMeshes.indexOf(m)>=0;
+        m.material.userData.baseColor=regionColor(m.userData.muscleName||m.name,deep);
+      });
+      setSelected(typeof selectedParts!=='undefined'?selectedParts:[]);
+    }
+    if(hud)hud.textContent='配色：'+label[paletteName]+' · 拖动旋转 · 点按肌肉选中';
+    return label[paletteName];
+  }
+
+  window.M3D={setSelected:setSelected,setDisplayMode:setDisplayMode,setLayer:setLayer,toggleDeep:toggleDeep,setView:setView,resetView:resetView,toggleSpin:toggleSpin,cyclePalette:cyclePalette,togglePan:togglePan};
+
+  // 渲染循环
+  function tick(){
+    requestAnimationFrame(tick);
+    if(spinning&&model)model.rotation.y+=0.006;
+    clampPan();
+    controls.update();
+    renderer.render(scene,camera);
+  }
+  tick();
+
+  // 尺寸自适应
+  function resize(){
+    var w=host.clientWidth,h=host.clientHeight;
+    if(!w||!h)return;
+    camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);
+  }
+  window.addEventListener('resize',resize);
+})();
+</script>
+
+</body>
+</html>
